@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0e1217">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e1217;color:#e6ebf2;font:17px/1.5 system-ui,sans-serif}p{max-width:30ch;padding:24px;text-align:center}</style></head>
+<body><p id="say" role="status">Opening\u2026</p>
+<script>
+(async()=>{const say=(t)=>{document.getElementById("say").textContent=t;},NAME="dashboard-key"+location.pathname;
+let key=location.hash.slice(1);const from=(v)=>{try{return v?localStorage.setItem(NAME,v):localStorage.getItem(NAME);}catch{return null;}};
+if(/^[\w-]{43}$/.test(key)){from(key);history.replaceState(null,"",location.pathname);}else key=from();
+if(!key)return say("This page is private. Open it once with your personal link.");
+let data;try{const r=await fetch("data.bin?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;data=new Uint8Array(await r.arrayBuffer());}catch{return say("Could not load the dashboard. Check your connection and try again.");}
+try{const raw=Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")),(c)=>c.charCodeAt(0)),k=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:data.slice(0,12)},k,data.slice(12)),html=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+document.open();document.write(html);document.close();}catch{say("This link does not fit the dashboard any more. Open it with your newest personal link.");}})();
+</script></body></html>
